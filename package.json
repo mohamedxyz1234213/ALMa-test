@@ -1,0 +1,29 @@
+{
+  "name": "alma-academy-backend",
+  "version": "1.0.0",
+  "description": "ALMA Academy Backend API - Secondary School AI Programming Platform",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start:dev": "node --watch ./src/index.js",
+    "start": "node ./src/index.js",
+    "seed:lessons": "node ./src/Seed/seedLessons.js",
+    "test": "node --test tests/*.test.mjs",
+    "bootstrap:admin": "node ./src/Scripts/bootstrapAdmin.js"
+  },
+  "dependencies": {
+    "argon2": "^0.45.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "file-type": "^22.3.0",
+    "ioredis": "^6.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongodb": "^7.6.0",
+    "mongoose": "^9.11.4",
+    "multer": "^2.5.0",
+    "zod": "^4.6.7",
+    "helmet": "^8.3.0",
+    "express-rate-limit": "^8.7.5"
+  }
+}

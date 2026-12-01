@@ -1,0 +1,14 @@
+node_modules/
+.env
+.next/
+out/
+build/
+dist/
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+uploads/*
+!uploads/.gitkeep
