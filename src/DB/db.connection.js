@@ -5,7 +5,18 @@ import { mongoConfig } from "../Config/mongodb.config.js";
 const client = new MongoClient(mongoConfig.uri, { serverSelectionTimeoutMS: 10000 });
 export const db = client.db(mongoConfig.dbName);
 
-export const database_connect = async () => {
+let connectionPromise;
+export const database_connect = () => {
+  if (!connectionPromise) {
+    connectionPromise = initializeDatabase().catch(error => {
+      connectionPromise = undefined;
+      throw error;
+    });
+  }
+  return connectionPromise;
+};
+
+async function initializeDatabase() {
   let operation = "connecting";
   try {
     await client.connect();
@@ -33,4 +44,4 @@ export const database_connect = async () => {
     const details = codes.length ? ` (${[...new Set(codes)].join(", ")})` : "";
     throw new Error(`MongoDB startup failed while ${operation}${details}. The API was not started.`);
   }
-};
+}

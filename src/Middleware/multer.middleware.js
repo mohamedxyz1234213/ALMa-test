@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import multer from 'multer';
-import { fileTypeFromFile } from 'file-type';
+import { fileTypeFromBuffer, fileTypeFromFile } from 'file-type';
 import { BadRequestException } from '../Common/Utils/Errors/exceptions.error.js';
 
 const mimeForExtension = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
@@ -15,14 +15,14 @@ export function removeUploadedFile(file) {
 }
 
 export async function verifyFileSignature(file) {
-  if (!file?.path) return;
+  if (!file?.path && !file?.buffer) return;
   try {
-    if (!contained(path.resolve(file.path))) throw new Error('Invalid upload destination.');
-    const type = await fileTypeFromFile(file.path);
+    if (file.path && !contained(path.resolve(file.path))) throw new Error('Invalid upload destination.');
+    const type = file.buffer ? await fileTypeFromBuffer(file.buffer) : await fileTypeFromFile(file.path);
     const expected = mimeForExtension[path.extname(file.originalname || '').toLowerCase()];
     if (!type || !expected || file.mimetype !== expected || type.mime !== expected) throw new Error('Signature mismatch.');
     file.detectedSignature = type;
-    file.path = file.path.replace(/\\/g, '/');
+    if (file.path) file.path = file.path.replace(/\\/g, '/');
     return type;
   } catch {
     removeUploadedFile(file);
@@ -34,9 +34,14 @@ export const multerUpload = ({ desiredPath = 'Profiles', folderName = 'uploads' 
   const root = path.resolve(folderName);
   const destination = path.resolve(root, desiredPath);
   if (!roots.includes(root) || !destination.startsWith(`${root}${path.sep}`)) throw new Error('Invalid upload destination.');
-  fs.mkdirSync(destination, { recursive: true });
+  const storage = process.env.VERCEL === '1' ? multer.memoryStorage() : multer.diskStorage({
+    destination(req, file, cb) {
+      fs.mkdir(destination, { recursive: true }, error => cb(error, destination));
+    },
+    filename(req, file, cb) { cb(null, `${crypto.randomUUID()}${path.extname(file.originalname).toLowerCase()}`); }
+  });
   const upload = multer({
-    storage: multer.diskStorage({ destination, filename(req, file, cb) { cb(null, `${crypto.randomUUID()}${path.extname(file.originalname).toLowerCase()}`); } }),
+    storage,
     fileFilter(req, file, cb) {
       const expected = mimeForExtension[path.extname(file.originalname || '').toLowerCase()];
       if (expected && expected === file.mimetype) cb(null, true);

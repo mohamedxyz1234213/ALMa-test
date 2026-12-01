@@ -568,7 +568,7 @@ test("uploads reject dangerous extensions, mismatched MIME, extra files and dest
       (await fetch(url, { method: "POST", body: form })).status,
       400,
     );
-    assert.deepEqual(fs.readdirSync(destination), []);
+    assert.deepEqual(fs.existsSync(destination) ? fs.readdirSync(destination) : [], []);
   }
 });
 

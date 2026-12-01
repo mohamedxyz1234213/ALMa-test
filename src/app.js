@@ -1,7 +1,8 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import { validateSecurityConfig } from "./Security/config.js";
+import { corsOrigins, validateSecurityConfig } from "./Security/config.js";
+import { serveProfileImage } from "./Storage/profileImages.js";
 import { requestSecurity, makeLimiter } from "./Security/http.js";
 import { validateRequestInput, protectResponse } from "./Security/input.js";
 import { apiAccessGuard } from "./Security/access.js";
@@ -32,11 +33,7 @@ export function createApp({ storeFactory, accessGuard = apiAccessGuard } = {}) {
     "trust proxy",
     process.env.TRUST_PROXY === "loopback" ? "loopback" : false,
   );
-  const origins = (
-    process.env.CORS_ORIGINS || "http://localhost:3000,http://127.0.0.1:3000"
-  )
-    .split(",")
-    .map((value) => value.trim());
+  const origins = corsOrigins();
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: "same-site" },
@@ -106,6 +103,7 @@ export function createApp({ storeFactory, accessGuard = apiAccessGuard } = {}) {
   );
   const imagesOnly = (req, res, next) =>
     /\.(png|jpe?g|webp)$/i.test(req.path) ? next() : res.status(404).end();
+  app.get("/uploads/Profiles/:filename", serveProfileImage);
   app.use(
     "/uploads",
     imagesOnly,

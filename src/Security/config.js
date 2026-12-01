@@ -15,16 +15,29 @@ export function requiredSecret(name) {
   return value;
 }
 
+export function corsOrigins() {
+  return (process.env.CORS_ORIGINS || "http://localhost:3000,http://127.0.0.1:3000")
+    .split(",")
+    .map(value => value.trim())
+    .filter(Boolean);
+}
+
 export function validateSecurityConfig() {
   const access = requiredSecret("JWT_SECRET");
   const refresh = requiredSecret("JWT_REFRESH_SECRET");
   if (access === refresh)
     throw new Error("Access and refresh signing keys must be different.");
   if (process.env.NODE_ENV === "production") {
-    const origins = (process.env.CORS_ORIGINS || "").split(",").filter(Boolean);
+    const origins = corsOrigins();
+    const isHttpsOrigin = value => {
+      try {
+        const url = new URL(value);
+        return url.protocol === "https:" && url.origin === value;
+      } catch { return false; }
+    };
     if (
       !origins.length ||
-      origins.some((value) => new URL(value).protocol !== "https:")
+      origins.some(value => !isHttpsOrigin(value))
     )
       throw new Error("Production requires explicit HTTPS CORS_ORIGINS.");
   }
